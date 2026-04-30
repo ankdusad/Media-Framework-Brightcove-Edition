@@ -37,7 +37,7 @@
           { "delete_shares", this.DeleteParameters["delete_shares"] ?? "true"}
         };
 
-      var authenticator = new BrightcoveAthenticator(operation.AccountItem);
+      var authenticator = new BrightcoveAuthenticatorAdapter(operation.AccountItem);
 
       var updateData = new PostData("delete_video", authenticator, parameters);
 

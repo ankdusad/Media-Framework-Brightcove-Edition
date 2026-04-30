@@ -39,7 +39,7 @@ namespace Sitecore.MediaFramework.Brightcove.Export
         playlist.VideoIds = null;
       }
 
-      var authenticator = new BrightcoveAthenticator(operation.AccountItem);
+      var authenticator = new BrightcoveAuthenticatorAdapter(operation.AccountItem);
 
       var updateData = new PostData("create_playlist", authenticator, "playlist", playlist);
 
@@ -85,7 +85,7 @@ namespace Sitecore.MediaFramework.Brightcove.Export
           { "cascade", "true" },
         };
 
-      var authenticator = new BrightcoveAthenticator(operation.AccountItem);
+      var authenticator = new BrightcoveAuthenticatorAdapter(operation.AccountItem);
       
       var updateData = new PostData("delete_playlist", authenticator, parameters);
 
@@ -119,7 +119,7 @@ namespace Sitecore.MediaFramework.Brightcove.Export
         playlist.VideoIds = null;
       }
 
-      var authenticator = new BrightcoveAthenticator(operation.AccountItem);
+      var authenticator = new BrightcoveAuthenticatorAdapter(operation.AccountItem);
 
       var updateData = new PostData("update_playlist", authenticator,"playlist", playlist);
 

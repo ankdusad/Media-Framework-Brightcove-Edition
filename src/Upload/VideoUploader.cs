@@ -32,7 +32,7 @@
           StartDate = ((long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds).ToString(CultureInfo.InvariantCulture)
         };
 
-        var authenticator = new BrightcoveAthenticator(accountItem);
+        var authenticator = new BrightcoveAuthenticatorAdapter(accountItem);
 
         var updateData = new PostData("create_video", authenticator, "video", videoToUpload);
 

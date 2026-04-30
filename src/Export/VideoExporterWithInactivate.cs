@@ -23,7 +23,7 @@
           ItemState = ItemState.INACTIVE
         };
 
-      var authenticator = new BrightcoveAthenticator(operation.AccountItem);
+      var authenticator = new BrightcoveAuthenticatorAdapter(operation.AccountItem);
 
       var context = new RestContext(Constants.SitecoreRestSharpService, authenticator);
 

@@ -18,7 +18,7 @@ namespace Sitecore.MediaFramework.Brightcove.Import
 
     public virtual IEnumerable<object> GetData(Item accountItem)
     {
-      var authenticator = new BrightcoveAthenticator(accountItem);
+      var authenticator = new BrightcoveAuthenticatorAdapter(accountItem);
 
       return this.GetWithPaging(authenticator);
     }
