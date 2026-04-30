@@ -12,6 +12,8 @@ namespace Sitecore.MediaFramework.Brightcove.Security
   /// </summary>
   public class BrightcoveAuthenticationHandler
   {
+    private const string BOUNDARY_PREFIX = "-------------------------------";
+
     private readonly string publisherId;
     private readonly string readToken;
     private readonly string writeToken;
@@ -22,6 +24,11 @@ namespace Sitecore.MediaFramework.Brightcove.Security
     /// <param name="accountItem">Sitecore account item containing credentials</param>
     public BrightcoveAuthenticationHandler(Item accountItem)
     {
+      if (accountItem == null)
+      {
+        throw new ArgumentNullException("accountItem");
+      }
+
       this.publisherId = accountItem[FieldIDs.Account.PublisherId];
       this.readToken = accountItem[FieldIDs.Account.ReadToken];
       this.writeToken = accountItem[FieldIDs.Account.WriteToken];
@@ -45,6 +52,7 @@ namespace Sitecore.MediaFramework.Brightcove.Security
 
     /// <summary>
     /// Gets the WriteToken
+    /// WARNING: Contains sensitive authentication data - avoid logging
     /// </summary>
     public string WriteToken
     {
@@ -70,8 +78,8 @@ namespace Sitecore.MediaFramework.Brightcove.Security
     /// <returns>Multipart content as byte array or string</returns>
     public object BuildMultipartContent(string jsonBody, IEnumerable<FileAttachment> files, out string contentType)
     {
-      string boundary = DateTime.Now.Ticks.ToString("x");
-      contentType = "multipart/form-data; boundary=-------------------------------" + boundary;
+      string boundary = Guid.NewGuid().ToString("N");
+      contentType = "multipart/form-data; boundary=" + BOUNDARY_PREFIX + boundary;
 
       var fileList = files != null ? files.ToList() : new List<FileAttachment>();
 
@@ -110,17 +118,19 @@ namespace Sitecore.MediaFramework.Brightcove.Security
 
     private static string GetFooter(string boundary)
     {
-      return string.Format("-------------------------------{0}--\r\n", boundary);
+      return string.Format(BOUNDARY_PREFIX + "{0}--\r\n", boundary);
     }
 
     private static string GetMultipart(string boundary, string value)
     {
-      return string.Format("-------------------------------{0}\r\nContent-Disposition: form-data; name=\"json\"\r\n\r\n{1}\r\n\r\n", boundary, value);
+      return string.Format(BOUNDARY_PREFIX + "{0}\r\nContent-Disposition: form-data; name=\"json\"\r\n\r\n{1}\r\n\r\n", boundary, value);
     }
 
     private static string GetMultipartFileHeader(string boundary, string fileName)
     {
-      return string.Format("-------------------------------{0}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{1}\";\r\nContent-Type: application/octet-stream\r\n\r\n", boundary, fileName);
+      // Sanitize filename to prevent injection
+      string sanitizedFileName = fileName.Replace("\"", "").Replace("\r", "").Replace("\n", "");
+      return string.Format(BOUNDARY_PREFIX + "{0}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{1}\";\r\nContent-Type: application/octet-stream\r\n\r\n", boundary, sanitizedFileName);
     }
   }
 }
