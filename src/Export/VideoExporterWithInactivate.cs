@@ -1,13 +1,18 @@
 ﻿namespace Sitecore.MediaFramework.Brightcove.Export
 {
+  using System.Threading.Tasks;
   using Sitecore.MediaFramework.Brightcove.Entities;
-  using Sitecore.MediaFramework.Brightcove.Security;
+  using Sitecore.MediaFramework.Brightcove.Http;
   using Sitecore.MediaFramework.Export;
-  using Sitecore.RestSharp;
 
   public class VideoExporterWithInactivate : VideoExporter
   {
     protected override void Delete(ExportOperation operation)
+    {
+      this.DeleteAsync(operation).GetAwaiter().GetResult();
+    }
+
+    protected virtual async Task DeleteAsync(ExportOperation operation)
     {
       var synchronizer = MediaFrameworkContext.GetItemSynchronizer(operation.Item);
       if (synchronizer == null)
@@ -23,13 +28,14 @@
           ItemState = ItemState.INACTIVE
         };
 
-      var authenticator = new BrightcoveAuthenticatorAdapter(operation.AccountItem);
+      var authenticator = new BrightcoveHttpAuthenticator(operation.AccountItem);
 
-      var context = new RestContext(Constants.SitecoreRestSharpService, authenticator);
+      using (var context = new BrightcoveHttpContext(Constants.SitecoreRestSharpService, authenticator))
+      {
+        var updateData = new PostData("update_video", authenticator, "video", inactivatedVideo);
 
-      var updateData = new PostData("update_video", authenticator, "video", inactivatedVideo);
-
-      var data = context.Update<PostData, ResultData<Video>>("update_data", updateData).Data;
+        await context.UpdateAsync<ResultData<Video>>("update_data", updateData);
+      }
     }
   }
 }

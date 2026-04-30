@@ -9,6 +9,7 @@ namespace Sitecore.MediaFramework.Brightcove.Security
   /// <summary>
   /// Adapter implementing IAuthenticator using BrightcoveAuthenticationHandler
   /// </summary>
+  [System.Obsolete("Use BrightcoveHttpAuthenticator instead")]
   public class BrightcoveAuthenticatorAdapter : IAuthenticator
   {
     private readonly BrightcoveAuthenticationHandler handler;

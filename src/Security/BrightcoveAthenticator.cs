@@ -11,7 +11,7 @@ using RestSharp.Authenticators;
 
 namespace Sitecore.MediaFramework.Brightcove.Security
 {
-  [System.Obsolete("Use BrightcoveAuthenticatorAdapter instead. BrightcoveAthenticator will be removed in a future version.")]
+  [System.Obsolete("Use BrightcoveHttpAuthenticator instead")]
   public class BrightcoveAthenticator : IAuthenticator
   {
     public readonly string PublishedId;

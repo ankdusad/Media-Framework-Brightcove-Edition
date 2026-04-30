@@ -1,11 +1,11 @@
 ﻿namespace Sitecore.MediaFramework.Brightcove.Export
 {
+  using System.Threading.Tasks;
   using Sitecore.Data;
   using Sitecore.Data.Items;
   using Sitecore.MediaFramework.Brightcove.Entities;
-  using Sitecore.MediaFramework.Brightcove.Security;
+  using Sitecore.MediaFramework.Brightcove.Http;
   using Sitecore.MediaFramework.Export;
-  using Sitecore.RestSharp;
 
   /// <summary>
   /// Video Exporter
@@ -29,6 +29,16 @@
     /// <returns></returns>
     protected override object Update(ExportOperation operation)
     {
+      return this.UpdateAsync(operation).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Update async
+    /// </summary>
+    /// <param name="operation"></param>
+    /// <returns></returns>
+    protected virtual async Task<object> UpdateAsync(ExportOperation operation)
+    {
       var synchronizer = MediaFrameworkContext.GetItemSynchronizer(operation.Item);
       if (synchronizer == null)
       {
@@ -51,25 +61,26 @@
         video.CustomFields = null;
       }
 
-      var authenticator = new BrightcoveAuthenticatorAdapter(operation.AccountItem);
+      var authenticator = new BrightcoveHttpAuthenticator(operation.AccountItem);
 
-      var context = new RestContext(Constants.SitecoreRestSharpService, authenticator);
-
-      var updateData = new PostData("update_video", authenticator, "video", video);
-
-      var data = context.Update<PostData, ResultData<Video>>("update_data", updateData).Data;
-
-      if (data != null && data.Result != null)
+      using (var context = new BrightcoveHttpContext(Constants.SitecoreRestSharpService, authenticator))
       {
-        if (data.Result.CustomFields == null)
+        var updateData = new PostData("update_video", authenticator, "video", video);
+
+        var response = await context.UpdateAsync<ResultData<Video>>("update_data", updateData);
+
+        if (response != null && response.Data != null && response.Data.Result != null)
         {
-          data.Result.CustomFields = video.CustomFields;
+          if (response.Data.Result.CustomFields == null)
+          {
+            response.Data.Result.CustomFields = video.CustomFields;
+          }
+
+          return response.Data.Result;
         }
 
-        return data.Result;
+        return null;
       }
-
-      return null;
     }
 
     /// <summary>

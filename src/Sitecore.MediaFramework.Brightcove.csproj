@@ -13,7 +13,7 @@
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>Sitecore.MediaFramework.Brightcove</RootNamespace>
     <AssemblyName>Sitecore.MediaFramework.Brightcove</AssemblyName>
-    <TargetFrameworkVersion>v4.5</TargetFrameworkVersion>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <UseIISExpress>true</UseIISExpress>
     <IISExpressSSLPort />
     <IISExpressAnonymousAuthentication />
@@ -43,10 +43,6 @@
       <HintPath>packages\Newtonsoft.Json.9.0.1\lib\net45\Newtonsoft.Json.dll</HintPath>
       <Private>True</Private>
     </Reference>
-    <Reference Include="RestSharp, Version=104.2.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>packages\RestSharp.104.2.0\lib\net4\RestSharp.dll</HintPath>
-      <Private>True</Private>
-    </Reference>
     <Reference Include="Sitecore.ContentSearch, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>bin\Sitecore.ContentSearch.dll</HintPath>
@@ -69,13 +65,10 @@
       <HintPath>bin\Sitecore.MediaFramework.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Sitecore.RestSharp, Version=1.1.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>packages\Sitecore.RestSharp.1.1.70\lib\net45\Sitecore.RestSharp.dll</HintPath>
-      <Private>True</Private>
-    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Configuration" />
     <Reference Include="System.Core" />
+    <Reference Include="System.Net.Http" />
     <Reference Include="System.Web" />
     <Reference Include="System.Xml" />
   </ItemGroup>
@@ -133,6 +126,16 @@
     <Compile Include="Synchronize\VideoSynchronizer.cs" />
     <Compile Include="TemplateIDs.cs" />
     <Compile Include="Entities\VideoToUpload.cs" />
+    <Compile Include="Http\BrightcoveHttpAuthenticator.cs" />
+    <Compile Include="Http\BrightcoveHttpConfig.cs" />
+    <Compile Include="Http\BrightcoveHttpContext.cs" />
+    <Compile Include="Http\EndpointConfig.cs" />
+    <Compile Include="Http\HttpParameter.cs" />
+    <Compile Include="Http\HttpParameterType.cs" />
+    <Compile Include="Http\HttpResponse.cs" />
+    <Compile Include="Security\BrightcoveAuthenticationHandler.cs" />
+    <Compile Include="Security\BrightcoveAuthenticatorAdapter.cs" />
+    <Compile Include="Security\FileAttachment.cs" />
     <Compile Include="Upload\VideoUploader.cs" />
   </ItemGroup>
   <ItemGroup>

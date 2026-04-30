@@ -1,14 +1,12 @@
 ﻿using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.Web;
 
 using Sitecore.Data.Items;
 using Sitecore.MediaFramework.Brightcove.Entities.Collections;
-using Sitecore.MediaFramework.Brightcove.Security;
+using Sitecore.MediaFramework.Brightcove.Http;
 using Sitecore.MediaFramework.Diagnostics;
 using Sitecore.MediaFramework.Import;
-using Sitecore.RestSharp;
-using RestSharp;
-using RestSharp.Authenticators;
 
 namespace Sitecore.MediaFramework.Brightcove.Import
 {
@@ -18,52 +16,58 @@ namespace Sitecore.MediaFramework.Brightcove.Import
 
     public virtual IEnumerable<object> GetData(Item accountItem)
     {
-      var authenticator = new BrightcoveAuthenticatorAdapter(accountItem);
-
-      return this.GetWithPaging(authenticator);
+      return this.GetDataAsync(accountItem).GetAwaiter().GetResult();
     }
 
-    protected virtual IEnumerable<object> GetWithPaging(IAuthenticator authenticator)
+    public virtual async Task<IEnumerable<object>> GetDataAsync(Item accountItem)
     {
-      var context = new RestContext(Constants.SitecoreRestSharpService, authenticator);
+      var authenticator = new BrightcoveHttpAuthenticator(accountItem);
 
-      var parameters = new List<Parameter>();
+      return await this.GetWithPagingAsync(authenticator);
+    }
 
-      var pageNumber = new Parameter { Type = ParameterType.UrlSegment, Name = "page_number", Value = -1 };
-      
-      parameters.Add(pageNumber);
-
-      int totalCount;
-      int count = 0;
-
-      do
+    protected virtual async Task<IEnumerable<object>> GetWithPagingAsync(BrightcoveHttpAuthenticator authenticator)
+    {
+      using (var context = new BrightcoveHttpContext(Constants.SitecoreRestSharpService, authenticator))
       {
-        pageNumber.Value = (int)pageNumber.Value + 1;
+        var parameters = new List<HttpParameter>();
 
-        var temp = context.Read<PagedCollection<TEntity>>(this.RequestName, parameters);
+        var pageNumber = new HttpParameter { Type = HttpParameterType.UrlSegment, Name = "page_number", Value = -1 };
 
-        if (temp == null || temp.Data == null || temp.Data.Items == null)
+        parameters.Add(pageNumber);
+
+        int totalCount;
+        int count = 0;
+
+        do
         {
-          LogHelper.Warn("Null Result during importing", this);
-          
-          throw new HttpException("Http null result");
+          pageNumber.Value = (int)pageNumber.Value + 1;
+
+          var temp = await context.ReadAsync<PagedCollection<TEntity>>(this.RequestName, parameters);
+
+          if (temp == null || temp.Data == null || temp.Data.Items == null)
+          {
+            LogHelper.Warn("Null Result during importing", this);
+
+            throw new HttpException("Http null result");
+          }
+
+          totalCount = temp.Data.TotalCount;
+
+          if (temp.Data.Items.Count == 0)
+          {
+            yield break;
+          }
+
+          foreach (TEntity entity in temp.Data.Items)
+          {
+            yield return entity;
+          }
+
+          count += temp.Data.Items.Count;
         }
-
-        totalCount = temp.Data.TotalCount;
-
-        if (temp.Data.Items.Count == 0)
-        {
-          yield break;
-        }
-
-        foreach (TEntity entity in temp.Data.Items)
-        {
-          yield return entity;
-        }
-
-        count += temp.Data.Items.Count;
+        while (count < totalCount);
       }
-      while (count < totalCount);
     }
   }
 }

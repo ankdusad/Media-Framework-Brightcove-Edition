@@ -3,17 +3,20 @@
 namespace Sitecore.MediaFramework.Brightcove.Export
 {
   using System.Collections.Generic;
+  using System.Threading.Tasks;
   using Sitecore.Data.Items;
   using Sitecore.MediaFramework.Brightcove.Entities;
-  using Sitecore.MediaFramework.Brightcove.Security;
+  using Sitecore.MediaFramework.Brightcove.Http;
   using Sitecore.MediaFramework.Export;
-  using Sitecore.RestSharp;
-
-  using global::RestSharp;
 
   public class PlaylistExporter : ExportExecuterBase
   {
     protected override object Create(ExportOperation operation)
+    {
+      return this.CreateAsync(operation).GetAwaiter().GetResult();
+    }
+
+    protected virtual async Task<object> CreateAsync(ExportOperation operation)
     {
       var synchronizer = MediaFrameworkContext.GetItemSynchronizer(operation.Item);
       if (synchronizer == null)
@@ -39,37 +42,43 @@ namespace Sitecore.MediaFramework.Brightcove.Export
         playlist.VideoIds = null;
       }
 
-      var authenticator = new BrightcoveAuthenticatorAdapter(operation.AccountItem);
+      var authenticator = new BrightcoveHttpAuthenticator(operation.AccountItem);
 
       var updateData = new PostData("create_playlist", authenticator, "playlist", playlist);
 
-      var context = new RestContext(Constants.SitecoreRestSharpService, authenticator);
-
-      var data = context.Create<PostData, ResultData<string>>("update_data", updateData).Data;
-
-
-      if (data != null && !string.IsNullOrEmpty(data.Result))
+      using (var context = new BrightcoveHttpContext(Constants.SitecoreRestSharpService, authenticator))
       {
-        //we could not to use existing playlist object because it does not contain all data
-        var playlistData = context.Read<PlayList>("read_playlist_by_id",
-            new List<Parameter>
-              {
-                new Parameter { Type = ParameterType.UrlSegment, Name = "playlist_id", Value = data.Result }
-              }).Data;
+        var response = await context.CreateAsync<ResultData<string>>("update_data", updateData);
 
-        if (playlistData == null)
+        if (response != null && response.Data != null && !string.IsNullOrEmpty(response.Data.Result))
         {
-          playlist.Id = data.Result;
-          return playlist;         
+          //we could not to use existing playlist object because it does not contain all data
+          var parameters = new List<HttpParameter>
+            {
+              new HttpParameter { Type = HttpParameterType.UrlSegment, Name = "playlist_id", Value = response.Data.Result }
+            };
+
+          var playlistResponse = await context.ReadAsync<PlayList>("read_playlist_by_id", parameters);
+
+          if (playlistResponse == null || playlistResponse.Data == null)
+          {
+            playlist.Id = response.Data.Result;
+            return playlist;
+          }
+
+          return playlistResponse.Data;
         }
 
-        return playlistData;
+        return null;
       }
-
-      return null;
     }
 
     protected override void Delete(ExportOperation operation)
+    {
+      this.DeleteAsync(operation).GetAwaiter().GetResult();
+    }
+
+    protected virtual async Task DeleteAsync(ExportOperation operation)
     {
       var synchronizer = MediaFrameworkContext.GetItemSynchronizer(operation.Item);
       if (synchronizer == null)
@@ -85,16 +94,22 @@ namespace Sitecore.MediaFramework.Brightcove.Export
           { "cascade", "true" },
         };
 
-      var authenticator = new BrightcoveAuthenticatorAdapter(operation.AccountItem);
-      
+      var authenticator = new BrightcoveHttpAuthenticator(operation.AccountItem);
+
       var updateData = new PostData("delete_playlist", authenticator, parameters);
 
-      var context = new RestContext(Constants.SitecoreRestSharpService, authenticator);
-
-      context.Delete<PostData, ResultData<PlayList>>("update_data", updateData);
+      using (var context = new BrightcoveHttpContext(Constants.SitecoreRestSharpService, authenticator))
+      {
+        await context.DeleteAsync<ResultData<PlayList>>("update_data", updateData);
+      }
     }
 
     protected override object Update(ExportOperation operation)
+    {
+      return this.UpdateAsync(operation).GetAwaiter().GetResult();
+    }
+
+    protected virtual async Task<object> UpdateAsync(ExportOperation operation)
     {
       var synchronizer = MediaFrameworkContext.GetItemSynchronizer(operation.Item);
       if (synchronizer == null)
@@ -119,15 +134,16 @@ namespace Sitecore.MediaFramework.Brightcove.Export
         playlist.VideoIds = null;
       }
 
-      var authenticator = new BrightcoveAuthenticatorAdapter(operation.AccountItem);
+      var authenticator = new BrightcoveHttpAuthenticator(operation.AccountItem);
 
       var updateData = new PostData("update_playlist", authenticator,"playlist", playlist);
 
-      var context = new RestContext(Constants.SitecoreRestSharpService, authenticator);
+      using (var context = new BrightcoveHttpContext(Constants.SitecoreRestSharpService, authenticator))
+      {
+        var response = await context.UpdateAsync<ResultData<PlayList>>("update_data", updateData);
 
-      var data = context.Update<PostData, ResultData<PlayList>>("update_data", updateData).Data;
-
-      return data != null ? data.Result : null;
+        return response != null && response.Data != null ? response.Data.Result : null;
+      }
     }
 
     public override bool IsNew(Item item)
